@@ -41,30 +41,71 @@ def read_one(path):
 
 # completeness check
 def completeness_check(df, bar):
-    # date only column, count each grouping them by day
-    df["day"] = df["date"].dt.floor("D")
-    daily_counts = df.groupby("day").size()
 
-    # incomplete days is the number of days there wasn't 288 5-min timestamps
-    incomplete_days = daily_counts[daily_counts != 288]
+    dates = pd.DatetimeIndex(df["date"].sort_values())
 
-    # create a list of every 5-min timestamp in a day
+    # identify first and last UTC calendar days
+    first_day = dates.min().floor("D")
+    last_day = dates.max().floor("D")
+
+    # generate every calendar day in the dataset range
+    all_days = pd.date_range(
+        first_day,
+        last_day,
+        freq = "D"
+    )
+
+    days = df["date"].dt.floor("D")
+
+    daily_counts = days.value_counts().reindex(
+        all_days,
+        fill_value = 0
+    )
+
+    # condition for days with boundary days
+    boundary_days = {first_day, last_day}
+
+    # count for complete days
+    complete_days = daily_counts[daily_counts== 288]
+
+    # count for completely missing days
+    entirely_missing_days = daily_counts[daily_counts == 0]
+
+    # count for days with exceeding counts of 5m bar    
+    excess_days = daily_counts[daily_counts > 288]
+
+    # count for days that are incomplete
+    partial_days = daily_counts[
+        (daily_counts > 0 ) & (daily_counts < 288)
+    ]
+
+    # exclude boundary days from partial days with boundary
+    internal_partial_days = partial_days[
+        ~partial_days.index.isin(boundary_days)
+    ]
+
+    # count partial days with no boundaries
+    boundary_partial_days = partial_days[
+        partial_days.index.isin(boundary_days)
+    ]
+
     expected = pd.date_range(
-        df["date"].min(),
-        df["date"].max(),
+        dates.min(),
+        dates.max(),
         freq=bar
     )
 
-    # convert timestamps in the dataset into its index, 
-    # compare at each index to the full list
-    missing_timestamps = expected.difference(
-        pd.DatetimeIndex(df["date"])
-    )
+    # mark the missing timestamps
+    missing_timestamps = expected.difference(dates)
 
-    # output both the number of incomplete days, and number of missing timestamps
-    #calcuation of number of missing_timestamps have been done previously
-    return len(missing_timestamps), len(incomplete_days)
-
+    return {
+        "Missing timestamps": len(missing_timestamps),
+        "Complete days": len(complete_days),
+        "Partially missing days": len(internal_partial_days),
+        "Entirely missing days": len(entirely_missing_days),
+        "Boundary partial days": len(boundary_partial_days),
+        "Excess-observation days": len(excess_days)
+    }
 
 # price consistency check
 def price_consistency_check(df):
@@ -154,19 +195,23 @@ def extreme_moves_check(df, bar):
 def validate_data(df, bar):
 
     # do each check do validate the data
-    missing, incomplete = completeness_check(df, bar)
+    completeness_results = completeness_check(df, bar)
     price_issues = price_consistency_check(df)
     quantity_issues = quantity_check(df)
     extreme_moves = extreme_moves_check(df, bar)
 
-    # each row will have this check
-    results= [
-        ("Missing timestamps", missing),
-        ("Incomplete UTC days", incomplete),
+
+    # each row will have these checks
+    results = [
+        (name, count)
+        for name, count in completeness_results.items()
+    ]
+
+    results.extend([
         ("Price consistency", price_issues),
         ("Quantity validation", quantity_issues),
         ("Extreme returns >5%", extreme_moves)
-    ]
+    ])
 
     # terminal report dataframe
     report = pd.DataFrame(
@@ -174,13 +219,15 @@ def validate_data(df, bar):
         columns=["Validation Check", "Issues"]
     )
 
+    # for each output value, it flags condition status
     report["Status"] = report["Issues"].apply(
         lambda x: "REVIEW" if x > 0 else "PASS"
     )
 
-    print("\n" + "=" * 60)
+    # data report table
+    print("\n" + "=" * 50)
     print("                 DATA QUALITY REPORT")
-    print("=" * 60)
+    print("=" * 50)
 
     print(f"\nDataset: {SYMBOL} 5-minute")
     print(f"Total candles: {len(df):,}")
@@ -188,12 +235,13 @@ def validate_data(df, bar):
 
     print("\n" + report.to_string(index=False))
 
-    print("\n" + "=" * 60)
+    print("\n" + "=" * 50)
     print("             END OF DATA QUALITY REPORT")
-    print("=" * 60)
+    print("=" * 50)
 
 def process(interval, bar):
-    
+
+    # upload processed 5m BTC market data
     files = sorted( 
         (RAW / f"binance_{SYMBOL.lower()}_{interval}").glob("*.zip")
     )
@@ -202,6 +250,7 @@ def process(interval, bar):
         print(interval, "no files, skipping")
         return
 
+    # build the dataframe
     df = pd.concat(
         [read_one(f) for f in files],
         ignore_index=True
@@ -209,8 +258,12 @@ def process(interval, bar):
 
     df = df.sort_values("date")
 
+    duplicate_count = df.duplicated("date").sum()
+
+    # drop duplicates as good check
     df = df.drop_duplicates("date", keep="last")
 
+    # available at the next frame after the day starts
     df["available_at"] = df["date"] + bar
 
     df = df[
@@ -229,23 +282,25 @@ def process(interval, bar):
         ]
     ]
 
+
     expected = pd.date_range(
         df["date"].min(),
         df["date"].max(),
         freq=bar
     )
 
+
     missing = expected.difference(pd.DatetimeIndex(df["date"]))
 
+    # create a new directory and create a csv inside
     OUT.mkdir(parents=True, exist_ok=True)
-
     output_path = OUT / f"{SYMBOL.lower()}_{interval}.csv"
-
     df.to_csv(output_path, index=False)
 
     print(f"\nSaved: {output_path}")
-    print(f"Missing Timestamps: {len(missing):,}")
+    print(f"Duplicate timestamps removed: {duplicate_count:,}")
 
+    # run our conditional checks for data
     validate_data(df,bar)
 
 def main():
