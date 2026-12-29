@@ -12,8 +12,16 @@ TEST_START = "2025-01-01"
 
 # grab features table
 def load_features():
+    # read both feature tables, features.sql and additional_volatility_features.sql
+    query = """
+        SELECT *
+        FROM features
+        JOIN additional_volatility_features USING (day)
+        ORDER BY day
+    """
+
     connection = duckdb.connect(DATABASE, read_only=True)
-    features = connection.execute("SELECT * FROM features ORDER BY day").df()
+    features = connection.execute(query).df()
     connection.close()
 
     return features
