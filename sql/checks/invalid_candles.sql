@@ -6,7 +6,7 @@ SELECT
     -- A missing value or inifinity would break the later calculations
     COUNT(*) FILTER (
         WHERE NOT COALESCE(ISFINITE(open + high + low + close + volume + quote_volume + n_trades + taker_buy_base + taker_buy_quote), FALSE)
-    ) AS missing_values
+    ) AS missing_values,
 
     -- prices must be above 0, high must be highest and low must be lowest
     COUNT(*) FILTER (

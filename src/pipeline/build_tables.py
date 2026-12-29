@@ -2,9 +2,9 @@ from pathlib import Path
 
 import duckdb
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DATABASE = ROOT / "data" / "btc.duckdb"
-SQL_FOLDER = ROOT / "sql"
+SQL_FOLDER = ROOT / "sql" / "tables"
 
 TABLES = ["daily_volatility", "features", "additional_volatility_features"]
 def main():

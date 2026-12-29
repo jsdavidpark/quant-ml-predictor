@@ -3,7 +3,7 @@ from pathlib import Path
 import duckdb
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DATABASE = ROOT / "data" / "btc.duckdb"
 
 # train on days before 2024, compare models on 2024, test on 2025 onward

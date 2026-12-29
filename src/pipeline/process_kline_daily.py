@@ -1,7 +1,7 @@
 from pathlib import Path
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw" / "market" / "binance_btcusdt_5m"
 OUT = ROOT / "data" / "processed" / "btcusdt_5m.csv"
 

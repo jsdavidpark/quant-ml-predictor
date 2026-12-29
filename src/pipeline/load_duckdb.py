@@ -1,7 +1,7 @@
 from pathlib import Path
 import duckdb
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CSV_FILE = ROOT / "data" / "processed" / "btcusdt_5m.csv"
 DATABASE = ROOT / "data" / "btc.duckdb"
 
