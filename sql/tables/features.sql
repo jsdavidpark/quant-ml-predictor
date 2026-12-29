@@ -6,6 +6,13 @@ With daily AS (
         day,
         LN(realized_volatility) AS log_volatility
     FROM daily_volatility
+
+    UNION ALL
+
+    SELECT 
+        MAX(day) + 1 AS day,
+        NULL AS log_volatility
+    FROM daily_volatility
 ),
 
 with_history AS (

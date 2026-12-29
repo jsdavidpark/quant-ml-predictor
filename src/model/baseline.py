@@ -11,8 +11,9 @@ VALIDATION_START = "2024-01-01"
 TEST_START = "2025-01-01"
 
 # grab features table
-def load_features():
+def load_features(include_next_day=False):
     # read both feature tables, features.sql and additional_volatility_features.sql
+    
     query = """
         SELECT *
         FROM features
@@ -24,10 +25,16 @@ def load_features():
     features = connection.execute(query).df()
     connection.close()
 
+    # next day forecast is null, so forecast but do not train on it.
+    if not include_next_day:
+        features = features[features["target"].notna()]
+
     return features
 
 # split for training period, validation period, and testing period
 def split_by_time(features):
+
+    # split days into 3 periods
     is_train = features["day"] < VALIDATION_START
     is_test = features["day"] >= TEST_START
     is_validation = ~is_train & ~is_test
