@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATABASE = ROOT / "data" / "btc.duckdb"
 SQL_FOLDER = ROOT / "sql"
 
-TABLES = ["daily_volatility", "features"]
+TABLES = ["daily_volatility", "features", "additional_volatility_features"]
 def main():
     # connect to database
     connection = duckdb.connect(DATABASE)

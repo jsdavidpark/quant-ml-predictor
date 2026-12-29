@@ -2,7 +2,17 @@ from sklearn.linear_model import LinearRegression
 
 from baseline import load_features, split_by_time, typical_error
 
-FEATURES = ["yesterday_vol", "average_7_days", "average_30_days"]
+FEATURES = [
+    "yesterday_vol", 
+    "average_7_days", 
+    "average_30_days",
+    "yesterday_gain",
+    "yesterday_loss",
+    "yesterday_late_vol",
+    "is_saturday",
+    "is_sunday",
+    "is_monday",
+]
 
 def main():
     features = load_features()
