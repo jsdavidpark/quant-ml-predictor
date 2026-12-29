@@ -1,8 +1,8 @@
 import numpy as np 
 from sklearn.linear_model import LinearRegression
 
-from baseline import load_features, split_by_time, typical_error
-from train_model import FEATURES
+from model.baseline import load_features, split_by_time, typical_error
+from model.train_model import FEATURES
 
 CHUNK_LENGTH = 10
 VERSIONS = 2000
