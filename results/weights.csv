@@ -1,0 +1,11 @@
+feature,weight,effect
+intercept,-0.293513,
+yesterday_vol,0.201967,0.125166
+average_7_days,0.379051,0.203402
+average_30_days,0.121763,0.054839
+yesterday_gain,1.959066,0.045496
+yesterday_loss,2.483371,0.061601
+yesterday_late_vol,0.179872,0.121021
+is_saturday,-0.319274,-0.273323
+is_sunday,-0.087648,-0.083917
+is_monday,0.069191,0.071641

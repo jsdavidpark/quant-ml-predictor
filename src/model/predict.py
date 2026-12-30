@@ -3,10 +3,33 @@
 
 import duckdb
 import numpy as np
+import pandas as pd
 from sklearn.linear_model import LinearRegression
 
-from baseline import DATABASE, TEST_START, load_features
+from baseline import DATABASE, ROOT, TEST_START, load_features
 from train_model import FEATURES
+
+# csv file that goes to GitHub for automation
+RESULTS = ROOT / "results"
+
+def describe_weights(model, past):
+    # one row per feature, its weight, and how much it moves the forecast
+    weights = pd.DataFrame({"feature": FEATURES, "weight": model.coef_})
+
+    # we compare features by measuring its significance to forecast
+    steps = [] # dt
+
+    for feature in FEATURES:
+        if feature.startswith("is_"):
+            steps.append(1)
+        else:
+            steps.append(past[feature].std())
+
+    weights["effect"] = np.exp(weights["weight"] * steps) - 1
+
+    intercept = pd.DataFrame({"feature": ["intercept"], "weight": [model.intercept_]})
+
+    return pd.concat([intercept, weights], ignore_index=True)
 
 def main():
     features = load_features(include_next_day=True)
@@ -30,9 +53,9 @@ def main():
     forecasts["predicted_volatility"] = np.exp(guesses)
     forecasts["likely_low"] = np.exp(guesses + low_error)
     forecasts["likely_high"] = np.exp(guesses + high_error)
-    forecasts["7_day_average"] = np.exp(recent["average_7_days"])
+    forecasts["average_7_days"] = np.exp(recent["average_7_days"])
 
-    # empty for the next day, as it has not happened yet
+    # empty for the next day, because it has not happened yet
     forecasts["actual_volatility"] = np.exp(recent["target"])
 
     query = """
@@ -41,14 +64,23 @@ def main():
         FROM forecasts
     """
 
+    model_weights = describe_weights(model, past)
+
     connection = duckdb.connect(DATABASE)
     connection.execute(query)
+    connection.execute("CREATE OR REPLACE TABLE weights AS SELECT * FROM model_weights")
     connection.close()
+
+    # save the same two tables as CSV files for the dashboard to read
+    RESULTS.mkdir(exist_ok=True)
+    forecasts.to_csv(RESULTS / "predictions.csv", index=False, float_format="%.6f")
+    model_weights.to_csv(RESULTS / "weights.csv", index=False, float_format="%.6f")
 
     # the last row is today (binance updates today's price actions next day)
     next_day = forecasts.iloc[-1]
 
     print("Saved predictions:", len(forecasts))
+    print("Saved weights:", len(model_weights))
     print("Forecast for:", next_day["day"].date())
     print("Predicted volatility:", f"{next_day["predicted_volatility"]:.2%}")
     print("Likely range:", f"{next_day["likely_low"]:.2%} to {next_day["likely_high"]:.2%}")
