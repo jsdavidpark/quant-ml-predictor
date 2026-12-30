@@ -1,0 +1,42 @@
+name: Nightly refresh
+
+on:
+  schedule:
+    # times are in UTC. Binance publishes yesterday's file by about 03:15 UTC
+    - cron: "17 4 * * *"   # 11:17 PM in Toronto in winter
+    - cron: "17 9 * * *"   # a second try, in case the file was late
+  # adds a "run workflow" button on GitHub, so we can also start it by hand
+  workflow_dispatch:
+
+# allow this job to save the new results to the repo
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Copy the code
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Download the data and make the forecast
+        run: bash refresh.sh
+
+      - name: Save the new results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results
+
+          # Only commit if something changed
+          if git diff --cached --quiet; then
+            echo "No new data"
+          else
+            git commit -m "Update forecast"
+            git push
+          fi
