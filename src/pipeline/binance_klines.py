@@ -1,5 +1,5 @@
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -51,7 +51,7 @@ def download_month(interval, year, month, folder):
 
 def download_days(interval, year, month, folder):
 
-    today = date.today()
+    today = datetime.now(timezone.utc).date()
     day = date(year, month, 1)
 
     while day.month == month and day < today:
