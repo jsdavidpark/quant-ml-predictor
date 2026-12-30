@@ -2,7 +2,8 @@
 
 Predicts how much Bitcoin will move each day, and publishes a new forecast every night without anyone touching it.
 
-**Live dashboard:** PASTE_YOUR_STREAMLIT_LINK_HERE
+**Live dashboard:** 
+https://btc-volatility-daily.streamlit.app/
 
 On 722 days the model had never seen (January 2025 to December 2026), its error was **27% lower** than the best simple guess, the average of the last 7 days.
 
